@@ -61,6 +61,23 @@ describe("syncPluginVersion", () => {
 		expect(versions).toEqual(["0.2.0-preview.10.1", "0.2.0-preview.10.1"]);
 	});
 
+	it("leaves the other manifest untouched when one is invalid", async () => {
+		const root = await mkdtemp(resolve(tmpdir(), "sim-skills-version-"));
+		temporaryDirectories.push(root);
+		await mkdir(resolve(root, ".codex-plugin"));
+		await mkdir(resolve(root, ".claude-plugin"));
+		const valid = resolve(root, ".codex-plugin/plugin.json");
+		const original = JSON.stringify({ name: "sim", version: "0.1.0" });
+		await writeFile(resolve(root, "package.json"), '{"version":"0.2.0"}');
+		await writeFile(valid, original);
+		await writeFile(resolve(root, ".claude-plugin/plugin.json"), "[]");
+
+		await expect(syncPluginVersion(root)).rejects.toThrow(
+			"expected a JSON object",
+		);
+		expect(await readFile(valid, "utf8")).toBe(original);
+	});
+
 	it("fails when a plugin manifest is missing", async () => {
 		const packageRoot = await mkdtemp(resolve(tmpdir(), "sim-skills-version-"));
 		temporaryDirectories.push(packageRoot);

@@ -31,10 +31,16 @@ export async function syncPluginVersion(
 		throw new Error(`${packageManifestPath}: version is required`);
 	}
 
-	await Promise.all(
+	const manifests = await Promise.all(
 		pluginManifestPaths.map(async (relativePath) => {
 			const path = resolve(packageRoot, relativePath);
 			const manifest = await readJsonObject(path);
+			return { path, manifest };
+		}),
+	);
+
+	await Promise.all(
+		manifests.map(async ({ path, manifest }) => {
 			manifest.version = version;
 			await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`);
 		}),
